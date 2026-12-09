@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"example.com/m/v2/internal/git"
 )
 
 type editorResult struct {
@@ -44,10 +45,7 @@ func (m model) openEditor() (tea.Model, tea.Cmd) {
 func editorCommand(dir, path string) *exec.Cmd {
 	editor := strings.TrimSpace(os.Getenv("GIT_EDITOR"))
 	if editor == "" {
-		configured := exec.Command("git", "-C", dir, "config", "--get", "core.editor")
-		if output, err := configured.Output(); err == nil {
-			editor = strings.TrimSpace(string(output))
-		}
+		editor = git.CoreEditor(dir)
 	}
 	if editor == "" {
 		editor = strings.TrimSpace(os.Getenv("VISUAL"))

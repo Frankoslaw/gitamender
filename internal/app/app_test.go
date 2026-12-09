@@ -113,11 +113,11 @@ func TestExternalEditorStepsBackAndConfirmsOnExit(t *testing.T) {
 		return command
 	}
 	press(tea.KeyPressMsg{Code: 'x', Text: "x"})
-	press(tea.KeyPressMsg{Code: 'e', Text: "e"})
-	if m.mode != modeRows || len(m.pendingEdits()) != 0 {
-		t.Fatal("app should start in row mode without an e toggle")
-	}
 	press(tea.KeyPressMsg{Code: tea.KeySpace})
+	if m.mode != modeRows || len(m.pendingEdits()) != 0 {
+		t.Fatal("Space should not enter field selection from a row")
+	}
+	press(tea.KeyPressMsg{Code: 'e', Text: "e"})
 	if m.mode != modeCells {
 		t.Fatalf("mode = %d, want cell selection", m.mode)
 	}

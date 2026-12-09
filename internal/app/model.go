@@ -22,6 +22,7 @@ const (
 	modeRows viewMode = iota
 	modeCells
 	modeConfirm
+	modeSignoffConfirm
 )
 
 type amendResult struct {
@@ -88,10 +89,14 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.selected = max(0, m.selected-1)
 		case "down":
 			m.selected = min(max(0, len(m.commits)-1), m.selected+1)
-		case "space":
+		case "e":
 			if len(m.commits) > 0 {
 				m.field = messageField
 				m.mode = modeCells
+			}
+		case "s":
+			if len(m.commits) > 0 {
+				return m.requestSignoff()
 			}
 		case "esc", "ctrl+c":
 			return m.requestExit()
@@ -118,6 +123,14 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		case "n":
 			return m, tea.Quit
 		case "esc":
+			m.mode = modeRows
+			m.err = ""
+		}
+	case modeSignoffConfirm:
+		switch key {
+		case "y":
+			return m.signoff(true)
+		case "n", "esc":
 			m.mode = modeRows
 			m.err = ""
 		}

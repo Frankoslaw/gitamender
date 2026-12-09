@@ -6,14 +6,18 @@ author email, or author date/time. Run it from a Git repository:
 ```sh
 go run cmd/main.go
 ```
-Use `↑`/`↓` to choose a commit, then press `Space` to select its fields. Use
-`←`/`→` to choose a field and press `Space` again to open it in your editor.
+Use `↑`/`↓` to choose a commit, then press `e` to select its fields. Use
+`←`/`→` to choose a field and press `Space` to open it in your editor.
 The hash is read only. The editor follows Git's order: `GIT_EDITOR`,
 `core.editor`, `VISUAL`, then `EDITOR`; if none is set, it uses `nano`.
 
 Save and exit the editor to load the field into the picker. Exit the editor
 without saving to leave the field unchanged. `Esc` then returns to row
 selection; press `Esc` there to exit.
+
+Press `s` on a commit row to add `Signed-off-by` using your Git committer
+identity. If the message already contains a sign-off, confirm before replacing
+it. The sign-off is staged with other edits until you confirm the amend on exit.
 
 If changes are pending on exit, press `y` to amend the affected commits and
 descendants, or `n` to discard edits and exit. `Esc` cancels the prompt. Nothing

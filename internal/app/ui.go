@@ -170,6 +170,8 @@ func (m model) modeLabel() string {
 		return "fields"
 	case modeConfirm:
 		return "save?"
+	case modeSignoffConfirm:
+		return "replace sign-off?"
 	default:
 		return "rows"
 	}
@@ -178,7 +180,7 @@ func (m model) modeLabel() string {
 func (m model) tableFooter() string {
 	switch m.mode {
 	case modeRows:
-		return " ↑↓ row   Space select   Esc exit"
+		return " ↑↓ row   e edit   s sign off   Esc exit"
 	case modeCells:
 		if m.busy {
 			return " Editing in external editor…"
@@ -189,6 +191,8 @@ func (m model) tableFooter() string {
 			return " Applying amendments…"
 		}
 		return " Save changes before exit? y=amend  n=discard  Esc=back"
+	case modeSignoffConfirm:
+		return " Existing Signed-off-by will be replaced. y=replace  n/Esc=cancel"
 	}
 	return ""
 }
