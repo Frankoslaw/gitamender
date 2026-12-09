@@ -43,6 +43,22 @@ func AddSignoff(message, identity string, replace bool) string {
 	return message + separator + "Signed-off-by: " + identity
 }
 
+// RemoveSignoff removes sign-offs from the trailer block, leaving body text and other trailers intact.
+func RemoveSignoff(message string) string {
+	lines := strings.Split(strings.TrimRight(message, "\n"), "\n")
+	start := trailerStart(lines)
+	if start == len(lines) {
+		return message
+	}
+	kept := append([]string(nil), lines[:start]...)
+	for _, line := range lines[start:] {
+		if !signoffLine.MatchString(line) {
+			kept = append(kept, line)
+		}
+	}
+	return strings.TrimRight(strings.Join(kept, "\n"), "\n")
+}
+
 func trailerStart(lines []string) int {
 	i := len(lines)
 	for i > 0 && trailerLine.MatchString(lines[i-1]) {

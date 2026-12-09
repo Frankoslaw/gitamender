@@ -2,6 +2,7 @@ package app
 
 import (
 	tea "charm.land/bubbletea/v2"
+	"example.com/m/v2/internal/expression"
 	"example.com/m/v2/internal/git"
 )
 
@@ -21,6 +22,7 @@ type viewMode uint8
 const (
 	modeRows viewMode = iota
 	modeCells
+	modeExpressionChoice
 	modeConfirm
 	modeSignoffConfirm
 )
@@ -30,19 +32,25 @@ type amendResult struct {
 	err   error
 }
 
+type draftKey struct {
+	row, field int
+	kind       expression.Kind
+}
+
 type model struct {
-	dir      string
-	commits  []git.Commit
-	original []git.Commit
-	selected int
-	offset   int
-	field    int
-	mode     viewMode
-	busy     bool
-	applied  int
-	err      string
-	width    int
-	height   int
+	dir              string
+	commits          []git.Commit
+	original         []git.Commit
+	selected         int
+	offset           int
+	field            int
+	mode             viewMode
+	busy             bool
+	expressionDrafts map[draftKey]string
+	applied          int
+	err              string
+	width            int
+	height           int
 }
 
 func (m model) Init() tea.Cmd { return nil }
@@ -52,8 +60,17 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case editorResult:
 		m.busy = false
 		if msg.err != nil {
+			if msg.expression {
+				if m.expressionDrafts == nil {
+					m.expressionDrafts = make(map[draftKey]string)
+				}
+				m.expressionDrafts[draftKey{m.selected, m.field, msg.kind}] = msg.source
+			}
 			m.err = msg.err.Error()
 			return m, nil
+		}
+		if msg.expression {
+			delete(m.expressionDrafts, draftKey{m.selected, m.field, msg.kind})
 		}
 		m.setFieldValue(msg.value)
 		m.err = ""
@@ -107,12 +124,27 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.field = (m.field + fieldCount - 1) % fieldCount
 		case "right", "tab":
 			m.field = (m.field + 1) % fieldCount
-		case "space":
+		case "e":
 			if m.field != hashField {
-				return m.openEditor()
+				return m.openEditor(expression.Builtin, false)
+			}
+		case "x":
+			if m.field != hashField {
+				m.mode = modeExpressionChoice
 			}
 		case "esc":
 			m.mode = modeRows
+		case "ctrl+c":
+			return m.requestExit()
+		}
+	case modeExpressionChoice:
+		switch key {
+		case "e":
+			return m.openEditor(expression.Builtin, true)
+		case "s":
+			return m.openEditor(expression.Shell, true)
+		case "esc":
+			m.mode = modeCells
 		case "ctrl+c":
 			return m.requestExit()
 		}
@@ -130,6 +162,8 @@ func (m model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		switch key {
 		case "y":
 			return m.signoff(true)
+		case "r":
+			return m.removeSignoff()
 		case "n", "esc":
 			m.mode = modeRows
 			m.err = ""

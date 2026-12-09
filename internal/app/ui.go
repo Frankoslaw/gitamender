@@ -116,7 +116,7 @@ func (m model) View() tea.View {
 		position = fmt.Sprintf("%d/%d", m.selected+1, len(m.commits))
 	}
 	title := fmt.Sprintf(" gitamender | %s | %s | %d pending", m.modeLabel(), position, pending)
-	if m.mode == modeCells {
+	if m.mode == modeCells || m.mode == modeExpressionChoice {
 		title += " | " + fieldNames[m.field]
 	}
 	b.WriteString(bar(title, l.width, true) + "\n")
@@ -128,7 +128,7 @@ func (m model) View() tea.View {
 	}
 	for i := m.offset; i < len(m.commits) && used < rows; i++ {
 		field := -1
-		if i == m.selected && m.mode == modeCells {
+		if i == m.selected && (m.mode == modeCells || m.mode == modeExpressionChoice) {
 			field = m.field
 		}
 		for lineIndex, line := range commitLinesWithField(m.commits[i], l, field) {
@@ -144,7 +144,7 @@ func (m model) View() tea.View {
 				}
 				line = marker + strings.TrimPrefix(line, "  ")
 			}
-			reversed := i == m.selected && m.mode != modeCells
+			reversed := i == m.selected && m.mode != modeCells && m.mode != modeExpressionChoice
 			b.WriteString(bar(line, l.width, reversed) + "\n")
 			used++
 		}
@@ -168,6 +168,8 @@ func (m model) modeLabel() string {
 		return "rows"
 	case modeCells:
 		return "fields"
+	case modeExpressionChoice:
+		return "expression type?"
 	case modeConfirm:
 		return "save?"
 	case modeSignoffConfirm:
@@ -180,19 +182,24 @@ func (m model) modeLabel() string {
 func (m model) tableFooter() string {
 	switch m.mode {
 	case modeRows:
-		return " ↑↓ row   e edit   s sign off   Esc exit"
+		if len(m.commits) > 0 && git.HasSignoff(m.commits[m.selected].Message) {
+			return " ↑↓ row   e fields   s sign-off options   Esc exit"
+		}
+		return " ↑↓ row   e fields   s sign off   Esc exit"
 	case modeCells:
 		if m.busy {
 			return " Editing in external editor…"
 		}
-		return " ←→ field   Space edit   Esc row"
+		return " ←→ field   e edit   x expression   Esc row"
+	case modeExpressionChoice:
+		return " Expression: e=built-in  s=shell pipeline  Esc=back"
 	case modeConfirm:
 		if m.busy {
 			return " Applying amendments…"
 		}
 		return " Save changes before exit? y=amend  n=discard  Esc=back"
 	case modeSignoffConfirm:
-		return " Existing Signed-off-by will be replaced. y=replace  n/Esc=cancel"
+		return " Signed-off-by present. y=replace  r=remove  n/Esc=cancel"
 	}
 	return ""
 }

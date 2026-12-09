@@ -12,6 +12,20 @@ func TestSignoffOnlyReplacesTrailers(t *testing.T) {
 	}
 }
 
+func TestRemoveSignoffOnlyFromTrailer(t *testing.T) {
+	message := "subject\n\nSigned-off-by: mentioned in the body\n\nReviewed-by: Reviewer <reviewer@example.com>\nSigned-off-by: Old <old@example.com>\nSigned-off-by: Other <other@example.com>"
+	want := "subject\n\nSigned-off-by: mentioned in the body\n\nReviewed-by: Reviewer <reviewer@example.com>"
+	if got := RemoveSignoff(message); got != want {
+		t.Fatalf("removal = %q, want %q", got, want)
+	}
+	if got := RemoveSignoff("subject\n\nSigned-off-by: Old <old@example.com>"); got != "subject" {
+		t.Fatalf("sole trailer removal = %q", got)
+	}
+	if got := RemoveSignoff("subject\n\nSigned-off-by: body mention\n\nmore body"); got != "subject\n\nSigned-off-by: body mention\n\nmore body" {
+		t.Fatalf("body changed = %q", got)
+	}
+}
+
 func TestSignoffAmendsCommit(t *testing.T) {
 	dir := t.TempDir()
 	runGit(t, dir, "init", "-q", "-b", "main")

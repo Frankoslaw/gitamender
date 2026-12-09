@@ -122,8 +122,11 @@ func TestExternalEditorStepsBackAndConfirmsOnExit(t *testing.T) {
 		t.Fatalf("mode = %d, want cell selection", m.mode)
 	}
 	press(tea.KeyPressMsg{Code: tea.KeyRight}) // Author name.
-	if command := press(tea.KeyPressMsg{Code: tea.KeySpace}); command == nil || !m.busy {
-		t.Fatal("Space should launch an external editor")
+	if command := press(tea.KeyPressMsg{Code: tea.KeySpace}); command != nil || m.busy {
+		t.Fatal("Space should not launch an external editor")
+	}
+	if command := press(tea.KeyPressMsg{Code: 'e', Text: "e"}); command == nil || !m.busy {
+		t.Fatal("e should launch an external editor")
 	}
 	press(tea.KeyPressMsg{Code: tea.KeyEsc})
 	if m.mode != modeCells || m.commits[0].Author != "Alice" {
