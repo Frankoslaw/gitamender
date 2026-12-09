@@ -1,0 +1,14 @@
+# Local builds and test output
+/gitamender
+/gitamender.exe
+/bin/
+/dist/
+*.test
+/coverage.out
+/coverage.html
+
+# Editor and OS files
+*~
+*.swp
+*.swo
+.DS_Store
